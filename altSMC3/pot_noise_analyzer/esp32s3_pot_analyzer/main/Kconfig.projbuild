@@ -1,0 +1,78 @@
+menu "ESP32-S3 Pot Noise Analyzer"
+
+    menu "Direct ESP32-S3 ADC1 Pot Pins (3.3V MAX!)"
+        config ANALYZER_ADC_SAMPLE_RATE_HZ
+            int "ADC1 GDMA total sample rate (Hz across 3 channels)"
+            range 12000 81000
+            default 72000
+            help
+                72000 Hz across 3 channels = 24000 samples/sec per pot (~24 samples per 1 ms tick).
+
+        config ANALYZER_M1_ADC_CH
+            int "M1 Pot ADC1 channel (3 = GPIO4)"
+            range 0 9
+            default 3
+
+        config ANALYZER_M2_ADC_CH
+            int "M2 Pot ADC1 channel (4 = GPIO5)"
+            range 0 9
+            default 4
+
+        config ANALYZER_M3_ADC_CH
+            int "M3 Pot ADC1 channel (5 = GPIO6)"
+            range 0 9
+            default 5
+    endmenu
+
+    menu "Arduino Pot Bridge Link (UART1)"
+        config ANALYZER_ARDUINO_RX_GPIO
+            int "Arduino TX -> ESP32-S3 RX GPIO (USE 1k/2k DIVIDER or 6N137 ISOLATOR!)"
+            default 18
+
+        config ANALYZER_ARDUINO_TX_GPIO
+            int "ESP32-S3 TX GPIO (optional, -1 unused)"
+            default 17
+
+        config ANALYZER_ARDUINO_BAUD
+            int "Arduino UART baud rate"
+            default 500000
+    endmenu
+
+    menu "IBT-2 (BTS7960) Motor Driver Pins"
+        config ANALYZER_PWM_KHZ
+            int "Center-aligned MCPWM frequency (kHz)"
+            range 5 25
+            default 20
+
+        config ANALYZER_M1_RPWM_GPIO
+            int "M1 RPWM GPIO"
+            default 10
+        config ANALYZER_M1_LPWM_GPIO
+            int "M1 LPWM GPIO"
+            default 11
+        config ANALYZER_M1_EN_GPIO
+            int "M1 EN (R_EN+L_EN) GPIO"
+            default 12
+
+        config ANALYZER_M2_RPWM_GPIO
+            int "M2 RPWM GPIO"
+            default 13
+        config ANALYZER_M2_LPWM_GPIO
+            int "M2 LPWM GPIO"
+            default 14
+        config ANALYZER_M2_EN_GPIO
+            int "M2 EN (R_EN+L_EN) GPIO"
+            default 21
+
+        config ANALYZER_M3_RPWM_GPIO
+            int "M3 RPWM GPIO"
+            default 39
+        config ANALYZER_M3_LPWM_GPIO
+            int "M3 LPWM GPIO"
+            default 40
+        config ANALYZER_M3_EN_GPIO
+            int "M3 EN (R_EN+L_EN) GPIO"
+            default 41
+    endmenu
+
+endmenu

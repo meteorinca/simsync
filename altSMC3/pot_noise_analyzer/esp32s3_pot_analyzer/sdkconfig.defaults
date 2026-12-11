@@ -1,0 +1,29 @@
+# Target: ESP32-S3
+CONFIG_IDF_TARGET="esp32s3"
+
+# CPU @ 240 MHz, optimized for speed
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=240
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
+# FreeRTOS 1000 Hz tick for deterministic 1 ms test sampling
+CONFIG_FREERTOS_HZ=1000
+
+# CRITICAL FOR ZERO RF NOISE: Completely compile out WiFi & Bluetooth!
+CONFIG_ESP_WIFI_ENABLED=n
+CONFIG_BT_ENABLED=n
+
+# Interactive serial console on Native USB Serial/JTAG (single USB cable for flash + monitor)
+# If you plug into the board's UART bridge port instead, switch this in menuconfig.
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+
+# IRAM/cache safety for ADC DMA & MCPWM interrupts
+CONFIG_ADC_CONTINUOUS_ISR_IRAM_SAFE=y
+CONFIG_MCPWM_ISR_CACHE_SAFE=y
+
+# Watchdog: keep Core 0 monitored, avoid false trips during tight sampling loops
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=y
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=n
+
+CONFIG_PARTITION_TABLE_SINGLE_APP=y

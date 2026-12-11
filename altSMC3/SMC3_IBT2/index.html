@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMC3_IBT2 // 2DOF Rally Seat Mover — Workshop Wiring Manual</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #f4efe6;
+      --paper-bright: #fbf8f2;
+      --paper-tint: #eae3d5;
+      --ink: #181816;
+      --ink-soft: #4e4c46;
+      --rule: #c9bfa9;
+      --rule-strong: #181816;
+
+      --red: #d9381e;       /* +24V / M1 / Polarity Danger */
+      --green: #1b6b46;     /* M2 / Safe Verified */
+      --ochre: #b47b17;     /* Caps / TVS / Protection */
+      --slate: #264653;     /* Star Ground / USB */
+      --plum: #6d3b6e;      /* Optional M3 */
+
+      --font-display: "Barlow Condensed", "DIN Condensed", Impact, sans-serif;
+      --font-body: "IBM Plex Sans", "Helvetica Neue", sans-serif;
+      --font-mono: "JetBrains Mono", "Courier New", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .sheet {
+      max-width: 1260px;
+      margin: 0 auto;
+      padding: 28px 24px 72px;
+    }
+
+    /* =====================================================================
+       ENGINEERING TITLE BLOCK
+       ===================================================================== */
+    .title-block {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      border: 2px solid var(--rule-strong);
+      background: var(--paper-bright);
+      margin-bottom: 24px;
+    }
+
+    .title-main {
+      padding: 20px 24px;
+      border-right: 2px solid var(--rule-strong);
+    }
+
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--red);
+      margin-bottom: 6px;
+    }
+
+    .title-main h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 4vw, 3.1rem);
+      font-weight: 800;
+      line-height: 0.98;
+      letter-spacing: 0.01em;
+      text-transform: uppercase;
+    }
+
+    .title-sub {
+      margin: 10px 0 0;
+      color: var(--ink-soft);
+      font-size: 0.94rem;
+      max-width: 68ch;
+    }
+
+    .title-meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(122px, 1fr));
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .meta-cell {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--rule);
+      border-right: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .meta-cell:nth-child(2n) { border-right: none; }
+    .meta-cell:nth-last-child(-n+2) { border-bottom: none; }
+    .meta-cell span {
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-soft);
+    }
+    .meta-cell strong {
+      font-size: 13px;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    .title-actions {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 24px;
+      background: var(--paper-tint);
+      border-top: 2px solid var(--rule-strong);
+    }
+
+    .spec-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-soft);
+    }
+    .spec-strip b { color: var(--ink); }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button.tool-btn {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 7px 12px;
+      background: var(--paper-bright);
+      color: var(--ink);
+      border: 1.5px solid var(--rule-strong);
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+    button.tool-btn:hover { background: var(--ink); color: var(--paper-bright); }
+    button.tool-btn.active { background: var(--plum); color: #fff; border-color: var(--plum); }
+
+    /* =====================================================================
+       SECTION HEADINGS
+       ===================================================================== */
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      border-bottom: 2px solid var(--rule-strong);
+      padding-bottom: 6px;
+      margin: 34px 0 14px;
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.65rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .sec-num { color: var(--red); margin-right: 8px; }
+    .sec-note { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-soft); }
+
+    /* =====================================================================
+       INTERACTIVE WORKBENCH SCHEMATIC
+       ===================================================================== */
+    .circuit-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .tab-btn {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border: 1.5px solid var(--rule);
+      background: var(--paper-bright);
+      color: var(--ink-soft);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .tab-btn:hover { border-color: var(--ink); color: var(--ink); }
+    .tab-btn.active { background: var(--ink); border-color: var(--ink); color: var(--paper-bright); }
+    .tab-btn[data-net="m1"].active { background: var(--red); border-color: var(--red); }
+    .tab-btn[data-net="m2"].active { background: var(--green); border-color: var(--green); }
+    .tab-btn[data-net="pots"].active { background: var(--ochre); border-color: var(--ochre); }
+    .tab-btn[data-net="pwr"].active { background: #9b1c1c; border-color: #9b1c1c; }
+    .tab-btn[data-net="gnd"].active { background: var(--slate); border-color: var(--slate); }
+
+    .blueprint-frame {
+      border: 2px solid var(--rule-strong);
+      background-color: var(--paper-bright);
+      background-image:
+        linear-gradient(to right, rgba(201, 191, 169, 0.34) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(201, 191, 169, 0.34) 1px, transparent 1px);
+      background-size: 24px 24px;
+      overflow-x: auto;
+      padding: 14px;
+    }
+
+    svg.schematic {
+      width: 100%;
+      min-width: 980px;
+      height: auto;
+      display: block;
+    }
+    svg.schematic .net { transition: opacity 0.18s; }
+    svg.schematic.filtering .net { opacity: 0.13; }
+    svg.schematic.filtering .net.highlight { opacity: 1; }
+
+    /* =====================================================================
+       ASYMMETRIC 65 / 35 TECHNICAL SPREAD
+       ===================================================================== */
+    .spread {
+      display: grid;
+      grid-template-columns: minmax(0, 1.62fr) minmax(310px, 1fr);
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .title-block { grid-template-columns: 1fr; }
+      .title-main { border-right: none; border-bottom: 2px solid var(--rule-strong); }
+      .spread { grid-template-columns: 1fr; }
+    }
+
+    .table-box {
+      border: 2px solid var(--rule-strong);
+      background: var(--paper-bright);
+      overflow-x: auto;
+    }
+    table.pinout {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    table.pinout th {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      text-align: left;
+      padding: 10px 12px;
+      background: var(--ink);
+      color: var(--paper-bright);
+      border-right: 1px solid #353430;
+    }
+    table.pinout th:last-child { border-right: none; }
+    table.pinout td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--rule);
+      border-right: 1px solid var(--rule);
+      vertical-align: top;
+    }
+    table.pinout td:last-child { border-right: none; }
+    table.pinout tr:last-child td { border-bottom: none; }
+    table.pinout tr.m3-row.hidden { display: none; }
+
+    .tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border: 1.5px solid var(--ink);
+      background: var(--paper);
+    }
+    .tag.m1 { border-color: var(--red); color: var(--red); }
+    .tag.m2 { border-color: var(--green); color: var(--green); }
+    .tag.m3 { border-color: var(--plum); color: var(--plum); }
+    .tag.cap { border-color: var(--ochre); color: #8c5c0a; background: #fdf6e3; }
+
+    /* IBT-2 Pin Header Block */
+    .ibt-panel {
+      margin-top: 18px;
+      border: 2px solid var(--rule-strong);
+      background: var(--paper-bright);
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 18px;
+      align-items: center;
+    }
+    @media (max-width: 640px) {
+      .ibt-panel { grid-template-columns: 1fr; }
+    }
+
+    .ibt-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+      width: 264px;
+      padding: 8px;
+      background: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .ibt-p {
+      padding: 6px 7px;
+      background: var(--paper-bright);
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+    }
+    .ibt-p.nc { background: #d6cfc2; color: #6c685e; }
+    .ibt-p.pwr { background: #fbe4df; color: var(--red); }
+    .ibt-p.en { background: #e3f1eb; color: var(--green); }
+    .ibt-p.pwm { background: #fdf3dc; color: #8c5c0a; }
+
+    /* Right Spec Rail */
+    .spec-rail {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .manual-box {
+      border: 2px solid var(--rule-strong);
+      background: var(--paper-bright);
+    }
+    .manual-box-head {
+      padding: 9px 14px;
+      background: var(--ink);
+      color: var(--paper-bright);
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .manual-box-head.red { background: var(--red); }
+    .manual-box-head.ochre { background: var(--ochre); }
+    .manual-box-head small { font-family: var(--font-mono); font-size: 10px; opacity: 0.9; }
+    .manual-box-body { padding: 14px 16px; font-size: 0.89rem; }
+    .manual-box-body ul { margin: 0; padding-left: 18px; }
+    .manual-box-body li { margin-bottom: 7px; }
+    .manual-box-body li:last-child { margin-bottom: 0; }
+
+    .polarity-callout {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      background: #fdf6e3;
+      border-left: 4px solid var(--red);
+      padding: 9px 11px;
+      margin-bottom: 12px;
+      color: var(--ink);
+    }
+
+    /* =====================================================================
+       WORKSHOP HARDWARE PLATES (Normalized odd-sized transparent PNGs)
+       ===================================================================== */
+    .plates {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 820px) {
+      .plates { grid-template-columns: 1fr; }
+    }
+
+    .plate {
+      border: 2px solid var(--rule-strong);
+      background: var(--paper-bright);
+      display: flex;
+      flex-direction: column;
+      margin: 0;
+    }
+    .plate-fig {
+      padding: 6px 12px;
+      background: var(--paper-tint);
+      border-bottom: 1.5px solid var(--rule-strong);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+    }
+    .plate-stage {
+      height: 230px;
+      background-color: #ede7da;
+      background-image:
+        radial-gradient(rgba(24, 24, 22, 0.08) 1px, transparent 1px);
+      background-size: 14px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 18px;
+    }
+    .plate-stage img {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 10px rgba(24, 24, 22, 0.22));
+    }
+    .plate-caption {
+      padding: 10px 12px;
+      border-top: 1px solid var(--rule);
+      font-size: 0.85rem;
+      color: var(--ink-soft);
+    }
+    .plate-caption strong { color: var(--ink); }
+
+    /* =====================================================================
+       PRE-POWER SIGN-OFF & PIT-STOP SWAP SPREAD
+       ===================================================================== */
+    .bottom-spread {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 22px;
+    }
+    @media (max-width: 860px) {
+      .bottom-spread { grid-template-columns: 1fr; }
+    }
+
+    .signoff-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      border: 2px solid var(--rule-strong);
+      background: var(--paper-bright);
+    }
+    .signoff-list li { border-bottom: 1px solid var(--rule); padding: 11px 14px; }
+    .signoff-list li:last-child { border-bottom: none; }
+    .signoff-list label { display: flex; align-items: flex-start; gap: 11px; cursor: pointer; font-size: 0.9rem; }
+    .signoff-list input[type="checkbox"] { margin-top: 3px; width: 17px; height: 17px; accent-color: var(--green); flex-shrink: 0; }
+    .signoff-list li.done { background: #e6f2ec; }
+    .signoff-list li.done span { text-decoration: line-through; color: var(--ink-soft); }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: var(--paper-tint);
+      padding: 1px 5px;
+    }
+
+    footer {
+      margin-top: 36px;
+      padding-top: 14px;
+      border-top: 2px solid var(--rule-strong);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-soft);
+    }
+
+    @media print {
+      body { background: #fff; }
+      .btn-row, .circuit-tabs { display: none !important; }
+      .blueprint-frame { background-image: none; }
+      .title-block, .manual-box, .plate, .table-box { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+
+    <!-- ==================== TITLE BLOCK ==================== -->
+    <header class="title-block">
+      <div class="title-main">
+        <div class="kicker">Workshop Wiring Manual // 2DOF Seat Mover</div>
+        <h1>SMC3_IBT2 &mdash; Arduino Uno R3 Rig Sheet</h1>
+        <p class="title-sub">
+          Direct USB-to-PC wiring reference for 2&times; 75 RPM 250W wheelchair motors, 2&times; IBT-2 (BTS7960) H-bridges,
+          10k single-turn pots with 100 nF ceramic filters, and your 24V PSU TVS + 50V 1000 &micro;F protection bank.
+        </p>
+      </div>
+      <div class="title-meta">
+        <div class="meta-cell"><span>Firmware</span><strong>SMC3_IBT2.ino</strong></div>
+        <div class="meta-cell"><span>USB Link</span><strong>500,000 baud</strong></div>
+        <div class="meta-cell"><span>Motor Rail</span><strong>24V DC + TVS</strong></div>
+        <div class="meta-cell"><span>Telemetry</span><strong>Dirt Rally UDP</strong></div>
+      </div>
+      <div class="title-actions">
+        <div class="spec-strip">
+          <span><b>M1:</b> D5 / D6 / D4 / A0</span>
+          <span><b>M2:</b> D9 / D10 / D8 / A1 (Inv)</span>
+          <span><b>Pot Caps:</b> 100nF (104) Ceramic</span>
+          <span><b>Bulk Caps:</b> 50V 1000&micro;F + TVS</span>
+        </div>
+        <div class="btn-row">
+          <button class="tool-btn" id="toggleM3Btn" type="button">+ Show M3 (3DOF)</button>
+          <button class="tool-btn" onclick="window.print()" type="button">Print Sheet</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== 01. INTERACTIVE WORKBENCH SCHEMATIC ==================== -->
+    <div class="sec-head">
+      <h2><span class="sec-num">01</span>Full-Rig Workbench Schematic</h2>
+      <span class="sec-note">Real hardware PNGs + shaded SVG capacitors, TVS diode &amp; wires &bull; Click tabs to isolate</span>
+    </div>
+
+    <div class="circuit-tabs" id="netFilters">
+      <button class="tab-btn active" data-net="all">All Circuits</button>
+      <button class="tab-btn" data-net="m1">M1 Drive (D4/D5/D6 + A0)</button>
+      <button class="tab-btn" data-net="m2">M2 Drive (D8/D9/D10 + A1)</button>
+      <button class="tab-btn" data-net="pots">10k Pots + 100nF Ceramic Caps</button>
+      <button class="tab-btn" data-net="pwr">24V PSU + TVS + 50V 1000&micro;F</button>
+      <button class="tab-btn" data-net="gnd">Star Ground &amp; USB</button>
+    </div>
+
+    <div class="blueprint-frame">
+      <svg class="schematic" id="wiringSvg" viewBox="0 0 1160 660" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <!-- Realistic Workbench Drop Shadow -->
+          <filter id="hwShadow" x="-15%" y="-15%" width="135%" height="135%">
+            <feDropShadow dx="2" dy="4" stdDeviation="3.5" flood-color="#181816" flood-opacity="0.24" />
+          </filter>
+          <filter id="wireShadow" x="-10%" y="-10%" width="120%" height="120%">
+            <feDropShadow dx="0" dy="1.5" stdDeviation="1" flood-color="#181816" flood-opacity="0.22" />
+          </filter>
+
+          <!-- Realistic Ceramic Disc Capacitor Gradient (104 Mustard/Terracotta) -->
+          <radialGradient id="ceramicGrad" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#f5c976" />
+            <stop offset="55%" stop-color="#d48c28" />
+            <stop offset="100%" stop-color="#965611" />
+          </radialGradient>
+
+          <!-- Realistic 50V 1000uF Electrolytic Cap Cylinder Gradient -->
+          <linearGradient id="elecBody" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#131b26" />
+            <stop offset="28%" stop-color="#2c3d55" />
+            <stop offset="55%" stop-color="#1b2636" />
+            <stop offset="76%" stop-color="#e8edf2" />
+            <stop offset="92%" stop-color="#cbd5e1" />
+            <stop offset="100%" stop-color="#141c28" />
+          </linearGradient>
+          <linearGradient id="aluTop" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#f1f5f9" />
+            <stop offset="50%" stop-color="#cbd5e1" />
+            <stop offset="100%" stop-color="#94a3b8" />
+          </linearGradient>
+
+          <!-- Realistic Axial TVS Diode Body Gradient -->
+          <linearGradient id="tvsBody" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#474747" />
+            <stop offset="30%" stop-color="#242424" />
+            <stop offset="75%" stop-color="#121212" />
+            <stop offset="100%" stop-color="#363636" />
+          </linearGradient>
+          <linearGradient id="silverLead" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#f8fafc" />
+            <stop offset="50%" stop-color="#94a3b8" />
+            <stop offset="100%" stop-color="#475569" />
+          </linearGradient>
+
+          <!-- Realistic Potentiometer Metal Can -->
+          <radialGradient id="potMetal" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#e2e8f0" />
+            <stop offset="65%" stop-color="#94a3b8" />
+            <stop offset="100%" stop-color="#475569" />
+          </radialGradient>
+
+          <!-- PSU Brushed Aluminum Cage -->
+          <linearGradient id="psuMetal" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#e5e7eb" />
+            <stop offset="50%" stop-color="#cbd5e1" />
+            <stop offset="100%" stop-color="#9ca3af" />
+          </linearGradient>
+        </defs>
+
+        <!-- ==================== GAME PC + FERRITE USB ==================== -->
+        <g class="net" data-nets="gnd all">
+          <rect x="20" y="72" width="144" height="84" rx="4" fill="#fbf8f2" stroke="#181816" stroke-width="2" filter="url(#hwShadow)" />
+          <rect x="20" y="72" width="144" height="22" fill="#264653" />
+          <text x="92" y="87" text-anchor="middle" fill="#fbf8f2" font-family="Barlow Condensed, sans-serif" font-size="13.5" font-weight="700" letter-spacing="1">GAME PC (HOST)</text>
+          <text x="92" y="114" text-anchor="middle" fill="#181816" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">Dirt Rally UDP</text>
+          <text x="92" y="130" text-anchor="middle" fill="#4e4c46" font-family="JetBrains Mono, monospace" font-size="9.5">SimSync / SimTools</text>
+          <text x="92" y="146" text-anchor="middle" fill="#264653" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">500,000 baud USB</text>
+
+          <!-- Shielded USB Cable into Uno USB-B Port -->
+          <path d="M 164 114 C 210 114, 240 118, 286 118" fill="none" stroke="#181816" stroke-width="6.5" filter="url(#wireShadow)" />
+          <path d="M 164 114 C 210 114, 240 118, 286 118" fill="none" stroke="#3b6e82" stroke-width="4" />
+          <!-- Realistic Clip-On Ferrite Core -->
+          <rect x="204" y="102" width="46" height="28" rx="4" fill="url(#tvsBody)" stroke="#181816" stroke-width="1.2" filter="url(#hwShadow)" />
+          <text x="227" y="120" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700">FERRITE</text>
+          <text x="227" y="142" text-anchor="middle" fill="#4e4c46" font-family="JetBrains Mono, monospace" font-size="8.5">Short USB</text>
+        </g>
+
+        <!-- ==================== ARDUINO UNO R3 (REAL TRANSPARENT PNG) ==================== -->
+        <g class="net" data-nets="m1 m2 pots gnd all">
+          <image href="./assets/arduino-uno.png" x="280" y="64" width="276" height="198" preserveAspectRatio="xMidYMid meet" filter="url(#hwShadow)" />
+          <text x="418" y="54" text-anchor="middle" fill="#181816" font-family="Barlow Condensed, sans-serif" font-size="14" font-weight="800" letter-spacing="0.8">ARDUINO UNO R3 (5V RATIOMETRIC)</text>
+          <!-- Callout badges near actual Uno header pins -->
+          <text x="434" y="80" fill="#1b6b46" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700">D10 D9 D8</text>
+          <text x="492" y="80" fill="#d9381e" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700">D6 D5 D4</text>
+          <text x="424" y="274" fill="#264653" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700">5V GND</text>
+          <text x="488" y="274" fill="#d9381e" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700">A0</text>
+          <text x="506" y="274" fill="#1b6b46" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700">A1</text>
+        </g>
+
+        <!-- ==================== MOTOR 1 CONTROL WIRES + IBT-2 #1 + MOTOR 1 PNG ==================== -->
+        <g class="net" data-nets="m1 all">
+          <!-- Curved Jumper Wires from Uno Top Header (D4, D5, D6) to IBT-2 #1 Bottom Header -->
+          <path d="M 498 68 C 498 20, 742 20, 742 184" fill="none" stroke="#d9381e" stroke-width="2.6" filter="url(#wireShadow)" />
+          <path d="M 510 68 C 510 30, 732 30, 732 184" fill="none" stroke="#e86f2c" stroke-width="2.6" filter="url(#wireShadow)" />
+          <path d="M 521 68 C 521 40, 722 40, 722 184" fill="none" stroke="#b47b17" stroke-width="2.2" stroke-dasharray="5 3" />
+          <text x="615" y="22" text-anchor="middle" fill="#d9381e" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">M1: D5(RPWM) &bull; D6(LPWM) &bull; D4(R_EN+L_EN)</text>
+
+          <!-- Real IBT-2 #1 PNG -->
+          <image href="./assets/ibt2.png" x="656" y="64" width="146" height="125" preserveAspectRatio="xMidYMid meet" filter="url(#hwShadow)" />
+          <rect x="676" y="192" width="106" height="20" fill="#d9381e" />
+          <text x="729" y="206" text-anchor="middle" fill="#fff" font-family="Barlow Condensed, sans-serif" font-size="13" font-weight="700" letter-spacing="0.8">IBT-2 #1 (LEFT)</text>
+
+          <!-- Heavy Motor 1 Leads (M+ / M-) -->
+          <path d="M 730 70 C 730 42, 895 42, 935 98" fill="none" stroke="#d9381e" stroke-width="4.5" filter="url(#wireShadow)" />
+          <path d="M 744 70 C 744 52, 890 52, 935 122" fill="none" stroke="#181816" stroke-width="4.5" filter="url(#wireShadow)" />
+          <text x="854" y="54" text-anchor="middle" fill="#d9381e" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">M+ / M&minus; (12 AWG)</text>
+
+          <!-- Real Wheelchair Motor 1 PNG -->
+          <image href="./assets/motor.png" x="928" y="34" width="188" height="188" preserveAspectRatio="xMidYMid meet" filter="url(#hwShadow)" />
+          <rect x="954" y="218" width="136" height="22" fill="#181816" />
+          <text x="1022" y="233" text-anchor="middle" fill="#fbf8f2" font-family="Barlow Condensed, sans-serif" font-size="13.5" font-weight="700" letter-spacing="0.8">MOTOR 1 &bull; 24V 250W</text>
+        </g>
+
+        <!-- ==================== MOTOR 2 CONTROL WIRES + IBT-2 #2 + MOTOR 2 PNG ==================== -->
+        <g class="net" data-nets="m2 all">
+          <!-- Curved Jumper Wires from Uno Top Header (D8, D9, D10) to IBT-2 #2 Bottom Header -->
+          <path d="M 442 68 C 442 12, 608 12, 608 422 C 608 450, 742 450, 742 414" fill="none" stroke="#1b6b46" stroke-width="2.6" filter="url(#wireShadow)" />
+          <path d="M 454 68 C 454 22, 598 22, 598 430 C 598 460, 732 460, 732 414" fill="none" stroke="#2d8a5e" stroke-width="2.6" filter="url(#wireShadow)" />
+          <path d="M 465 68 C 465 32, 588 32, 588 438 C 588 470, 722 470, 722 414" fill="none" stroke="#1b6b46" stroke-width="2.2" stroke-dasharray="5 3" />
+          <text x="664" y="476" text-anchor="middle" fill="#1b6b46" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">M2: D9(RPWM) &bull; D10(LPWM) &bull; D8(R_EN+L_EN)</text>
+
+          <!-- Real IBT-2 #2 PNG -->
+          <image href="./assets/ibt2.png" x="656" y="294" width="146" height="125" preserveAspectRatio="xMidYMid meet" filter="url(#hwShadow)" />
+          <rect x="676" y="422" width="106" height="20" fill="#1b6b46" />
+          <text x="729" y="436" text-anchor="middle" fill="#fff" font-family="Barlow Condensed, sans-serif" font-size="13" font-weight="700" letter-spacing="0.8">IBT-2 #2 (RIGHT)</text>
+
+          <!-- Heavy Motor 2 Leads (M+ / M-) -->
+          <path d="M 730 300 C 730 272, 895 272, 935 328" fill="none" stroke="#1b6b46" stroke-width="4.5" filter="url(#wireShadow)" />
+          <path d="M 744 300 C 744 282, 890 282, 935 352" fill="none" stroke="#181816" stroke-width="4.5" filter="url(#wireShadow)" />
+          <text x="854" y="284" text-anchor="middle" fill="#1b6b46" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">M+ / M&minus; (12 AWG)</text>
+
+          <!-- Real Wheelchair Motor 2 PNG -->
+          <image href="./assets/motor.png" x="928" y="264" width="188" height="188" preserveAspectRatio="xMidYMid meet" filter="url(#hwShadow)" />
+          <rect x="954" y="448" width="136" height="22" fill="#181816" />
+          <text x="1022" y="463" text-anchor="middle" fill="#fbf8f2" font-family="Barlow Condensed, sans-serif" font-size="13.5" font-weight="700" letter-spacing="0.8">MOTOR 2 &bull; 24V 250W</text>
+        </g>
+
+        <!-- ==================== 10k POTS + REALISTIC 100nF (104) CERAMIC CAPS ==================== -->
+        <g class="net" data-nets="pots m1 m2 all">
+          <!-- POT 1 (Realistic SVG Rotary Potentiometer) -->
+          <g transform="translate(88, 250)" filter="url(#hwShadow)">
+            <circle cx="0" cy="0" r="24" fill="url(#potMetal)" stroke="#181816" stroke-width="1.8" />
+            <circle cx="0" cy="0" r="10" fill="#cbd5e1" stroke="#475569" stroke-width="1.5" />
+            <line x1="0" y1="-10" x2="0" y2="2" stroke="#181816" stroke-width="2.2" />
+            <!-- 3 Solder Lugs -->
+            <rect x="-15" y="22" width="6" height="10" rx="1" fill="#d4a017" stroke="#181816" stroke-width="0.9" />
+            <rect x="-3" y="22" width="6" height="10" rx="1" fill="#d4a017" stroke="#181816" stroke-width="0.9" />
+            <rect x="9" y="22" width="6" height="10" rx="1" fill="#d4a017" stroke="#181816" stroke-width="0.9" />
+          </g>
+          <text x="88" y="218" text-anchor="middle" fill="#d9381e" font-family="Barlow Condensed, sans-serif" font-size="14" font-weight="800">POT 1 (10k&Omega;)</text>
+          <text x="88" y="295" text-anchor="middle" fill="#4e4c46" font-family="JetBrains Mono, monospace" font-size="8.5">5V | Wiper | GND</text>
+
+          <!-- POT 2 (Realistic SVG Rotary Potentiometer) -->
+          <g transform="translate(88, 360)" filter="url(#hwShadow)">
+            <circle cx="0" cy="0" r="24" fill="url(#potMetal)" stroke="#181816" stroke-width="1.8" />
+            <circle cx="0" cy="0" r="10" fill="#cbd5e1" stroke="#475569" stroke-width="1.5" />
+            <line x1="0" y1="-10" x2="0" y2="2" stroke="#181816" stroke-width="2.2" />
+            <rect x="-15" y="22" width="6" height="10" rx="1" fill="#d4a017" stroke="#181816" stroke-width="0.9" />
+            <rect x="-3" y="22" width="6" height="10" rx="1" fill="#d4a017" stroke="#181816" stroke-width="0.9" />
+            <rect x="9" y="22" width="6" height="10" rx="1" fill="#d4a017" stroke="#181816" stroke-width="0.9" />
+          </g>
+          <text x="88" y="328" text-anchor="middle" fill="#1b6b46" font-family="Barlow Condensed, sans-serif" font-size="14" font-weight="800">POT 2 (10k&Omega; INV*)</text>
+          <text x="88" y="405" text-anchor="middle" fill="#4e4c46" font-family="JetBrains Mono, monospace" font-size="8.5">5V | Wiper | GND</text>
+
+          <!-- Wiper Wires from Pot 1 & Pot 2 -> Uno A0 & A1 -->
+          <path d="M 88 282 C 88 308, 493 320, 493 260" fill="none" stroke="#d9381e" stroke-width="2.5" filter="url(#wireShadow)" />
+          <path d="M 88 392 C 88 412, 510 412, 510 260" fill="none" stroke="#1b6b46" stroke-width="2.5" filter="url(#wireShadow)" />
+
+          <!-- REALISTIC 100nF (104) CERAMIC DISC CAPACITOR #1 (A0 <-> GND) -->
+          <g transform="translate(362, 314)" filter="url(#hwShadow)">
+            <!-- Metallic leads -->
+            <path d="M -6 10 L -6 30 L 62 30" fill="none" stroke="url(#silverLead)" stroke-width="2.4" />
+            <path d="M 6 10 L 6 22 L 131 22 L 131 -54" fill="none" stroke="url(#silverLead)" stroke-width="2.4" />
+            <!-- Ceramic Disc Body -->
+            <circle cx="0" cy="0" r="14" fill="url(#ceramicGrad)" stroke="#78420c" stroke-width="1.3" />
+            <text x="0" y="3.5" text-anchor="middle" fill="#3d1e04" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">104</text>
+          </g>
+
+          <!-- REALISTIC 100nF (104) CERAMIC DISC CAPACITOR #2 (A1 <-> GND) -->
+          <g transform="translate(362, 372)" filter="url(#hwShadow)">
+            <path d="M -6 10 L -6 24 L 62 24" fill="none" stroke="url(#silverLead)" stroke-width="2.4" />
+            <path d="M 6 10 L 6 18 L 148 18 L 148 -112" fill="none" stroke="url(#silverLead)" stroke-width="2.4" />
+            <circle cx="0" cy="0" r="14" fill="url(#ceramicGrad)" stroke="#78420c" stroke-width="1.3" />
+            <text x="0" y="3.5" text-anchor="middle" fill="#3d1e04" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">104</text>
+          </g>
+
+          <rect x="218" y="318" width="122" height="58" fill="#fdf6e3" stroke="#b47b17" stroke-width="1.5" />
+          <text x="279" y="336" text-anchor="middle" fill="#8c5c0a" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">100nF (104) CAPS</text>
+          <text x="279" y="351" text-anchor="middle" fill="#4e4c46" font-family="IBM Plex Sans, sans-serif" font-size="9.5">Non-polarized ceramic</text>
+          <text x="279" y="365" text-anchor="middle" fill="#4e4c46" font-family="IBM Plex Sans, sans-serif" font-size="9.5">A0&harr;GND &amp; A1&harr;GND</text>
+        </g>
+
+        <!-- ==================== 24V PSU + REALISTIC TVS DIODE + 50V 1000uF CAPS ==================== -->
+        <g class="net" data-nets="pwr all">
+          <!-- Realistic Brushed Aluminum 24V PSU -->
+          <rect x="20" y="476" width="210" height="150" rx="4" fill="url(#psuMetal)" stroke="#181816" stroke-width="2.2" filter="url(#hwShadow)" />
+          <rect x="20" y="476" width="210" height="26" fill="#9b1c1c" />
+          <text x="125" y="494" text-anchor="middle" fill="#fff" font-family="Barlow Condensed, sans-serif" font-size="15" font-weight="700" letter-spacing="1">24V MOTOR PSU</text>
+          <!-- Ventilation slots -->
+          <g fill="#64748b" opacity="0.55">
+            <rect x="34" y="514" width="60" height="5" rx="2" />
+            <rect x="34" y="524" width="60" height="5" rx="2" />
+            <rect x="34" y="534" width="60" height="5" rx="2" />
+            <rect x="34" y="544" width="60" height="5" rx="2" />
+          </g>
+          <!-- Screw terminals on right side of PSU -->
+          <rect x="148" y="510" width="72" height="62" fill="#1e293b" stroke="#181816" stroke-width="1.2" />
+          <circle cx="164" cy="526" r="6" fill="#cbd5e1" stroke="#475569" />
+          <text x="195" y="530" text-anchor="middle" fill="#fca5a5" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">V+ 24V</text>
+          <circle cx="164" cy="554" r="6" fill="#cbd5e1" stroke="#475569" />
+          <text x="195" y="558" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">V&minus; GND</text>
+          <text x="125" y="594" text-anchor="middle" fill="#181816" font-family="IBM Plex Sans, sans-serif" font-size="10" font-weight="600">Thin tap wires feed</text>
+          <text x="125" y="609" text-anchor="middle" fill="#181816" font-family="IBM Plex Sans, sans-serif" font-size="10" font-weight="600">TVS + 50V 1000&micro;F bank</text>
+
+          <!-- Heavy +24V Bus to IBT-2 #1 & #2 (B+) -->
+          <path d="M 230 526 L 860 526 L 860 302 L 716 302" fill="none" stroke="#d9381e" stroke-width="5" filter="url(#wireShadow)" />
+          <path d="M 860 302 L 860 72 L 716 72" fill="none" stroke="#d9381e" stroke-width="4" stroke-dasharray="9 3" />
+          <text x="695" y="516" fill="#d9381e" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="700">+24V HEAVY BUS &rarr; IBT-2 #1 &amp; #2 (B+)</text>
+
+          <!-- PROTECTION BANK FRAME -->
+          <rect x="278" y="486" width="356" height="148" fill="#fdf6e3" stroke="#b47b17" stroke-width="2" />
+          <rect x="278" y="486" width="356" height="22" fill="#b47b17" />
+          <text x="456" y="501" text-anchor="middle" fill="#fff" font-family="Barlow Condensed, sans-serif" font-size="13.5" font-weight="700" letter-spacing="0.8">BACK-EMF PROTECTION BANK (YOUR PSU SETUP)</text>
+
+          <!-- REALISTIC AXIAL TVS DIODE (Vertical across +24V & GND) -->
+          <g transform="translate(362, 566)" filter="url(#hwShadow)">
+            <!-- Top lead to +24V -->
+            <rect x="-2" y="-40" width="4" height="22" fill="url(#silverLead)" />
+            <!-- Bottom lead to GND -->
+            <rect x="-2" y="18" width="4" height="22" fill="url(#silverLead)" />
+            <!-- Matte Black DO-201 Cylinder -->
+            <rect x="-12" y="-20" width="24" height="40" rx="3" fill="url(#tvsBody)" stroke="#181816" stroke-width="1" />
+            <!-- Crisp Silver Cathode Stripe at TOP (+24V) -->
+            <rect x="-12" y="-14" width="24" height="5" fill="#e2e8f0" />
+          </g>
+          <text x="362" y="623" text-anchor="middle" fill="#181816" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">TVS DIODE</text>
+          <text x="318" y="544" text-anchor="end" fill="#d9381e" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700">Stripe &rarr; +24V</text>
+          <text x="318" y="592" text-anchor="end" fill="#4e4c46" font-family="JetBrains Mono, monospace" font-size="8.5">Anode &rarr; GND</text>
+
+          <!-- REALISTIC 50V 1000uF ELECTROLYTIC CAPACITOR -->
+          <g transform="translate(524, 566)" filter="url(#hwShadow)">
+            <!-- Positive Long Lead (+24V) & Negative Short Lead (GND) -->
+            <path d="M -8 -24 L -8 -40" stroke="url(#silverLead)" stroke-width="2.8" />
+            <path d="M 8 24 L 8 40" stroke="url(#silverLead)" stroke-width="2.8" />
+            <!-- Aluminum Can Top -->
+            <ellipse cx="0" cy="-22" rx="18" ry="6" fill="url(#aluTop)" stroke="#475569" stroke-width="1" />
+            <!-- Sleeve Cylinder with White Negative Stripe on Right -->
+            <rect x="-18" y="-22" width="36" height="46" fill="url(#elecBody)" stroke="#181816" stroke-width="1.2" />
+            <ellipse cx="0" cy="24" rx="18" ry="5" fill="#141c28" />
+            <!-- Minus symbols on white stripe -->
+            <text x="12" y="-7" text-anchor="middle" fill="#181816" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">&minus;</text>
+            <text x="12" y="5" text-anchor="middle" fill="#181816" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">&minus;</text>
+            <text x="12" y="17" text-anchor="middle" fill="#181816" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">&minus;</text>
+            <!-- Label on dark sleeve -->
+            <text x="-5" y="1" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono, monospace" font-size="7" font-weight="700">50V</text>
+            <text x="-5" y="11" text-anchor="middle" fill="#cbd5e1" font-family="JetBrains Mono, monospace" font-size="6.5">1000&micro;F</text>
+          </g>
+          <text x="524" y="623" text-anchor="middle" fill="#181816" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">50V 1000&micro;F CAP</text>
+          <text x="556" y="544" fill="#d9381e" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700">(+) &rarr; +24V</text>
+          <text x="556" y="592" fill="#4e4c46" font-family="JetBrains Mono, monospace" font-size="8.5">(&minus;) Stripe &rarr; GND</text>
+        </g>
+
+        <!-- ==================== STAR GROUND ==================== -->
+        <g class="net" data-nets="gnd pwr all">
+          <!-- Heavy GND Bus from PSU V- -->
+          <path d="M 230 606 L 882 606 L 882 314 L 704 314" fill="none" stroke="#181816" stroke-width="5" filter="url(#wireShadow)" />
+          <path d="M 882 314 L 882 84 L 704 84" fill="none" stroke="#181816" stroke-width="4" stroke-dasharray="9 3" />
+
+          <!-- Star Ground Node -->
+          <circle cx="256" cy="606" r="8" fill="#fbf8f2" stroke="#264653" stroke-width="3.5" />
+          <text x="256" y="636" text-anchor="middle" fill="#264653" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">STAR GND</text>
+
+          <!-- Single Clean Logic GND Wire to Arduino Uno GND & 100nF Caps -->
+          <path d="M 256 598 L 256 440 L 424 440 L 424 260" fill="none" stroke="#264653" stroke-width="2.4" stroke-dasharray="6 3" />
+          <text x="340" y="432" text-anchor="middle" fill="#264653" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700">Single Logic GND &rarr; Uno GND + 100nF Returns</text>
+
+          <text x="900" y="592" fill="#181816" font-family="JetBrains Mono, monospace" font-size="10" font-weight="700">HEAVY B&minus; RETURNS</text>
+          <text x="900" y="608" fill="#4e4c46" font-family="IBM Plex Sans, sans-serif" font-size="10">Direct to PSU V&minus; (never</text>
+          <text x="900" y="622" fill="#4e4c46" font-family="IBM Plex Sans, sans-serif" font-size="10">daisy-chained through Uno)</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- ==================== 02. PINOUT & PROTECTION SPREAD ==================== -->
+    <div class="sec-head">
+      <h2><span class="sec-num">02</span>Pinout Matrix &amp; Protection Workbench</h2>
+      <span class="sec-note">Matches SMC3_IBT2.ino lines 60&ndash;82 &bull; Motors always boot DISABLED</span>
+    </div>
+
+    <div class="spread">
+      <div>
+        <div class="table-box">
+          <table class="pinout">
+            <thead>
+              <tr>
+                <th>Axis</th>
+                <th>RPWM</th>
+                <th>LPWM</th>
+                <th>EN (Tie R+L)</th>
+                <th>Pot Wiper</th>
+                <th>Ceramic Cap (at Uno)</th>
+                <th>Timer / Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong style="color:var(--red);">Motor 1 (Left)</strong></td>
+                <td><span class="tag m1">D5</span></td>
+                <td><span class="tag m1">D6</span></td>
+                <td><span class="tag m1">D4</span></td>
+                <td><span class="tag m1">A0</span></td>
+                <td><span class="tag cap">100nF (104) A0&harr;GND</span></td>
+                <td>Timer0 (~976 Hz). Keeps <code>millis()</code> intact.</td>
+              </tr>
+              <tr>
+                <td><strong style="color:var(--green);">Motor 2 (Right)</strong></td>
+                <td><span class="tag m2">D9</span></td>
+                <td><span class="tag m2">D10</span></td>
+                <td><span class="tag m2">D8</span></td>
+                <td><span class="tag m2">A1</span></td>
+                <td><span class="tag cap">100nF (104) A1&harr;GND</span></td>
+                <td>Timer1 (25 kHz). <strong>Pot software-inverted</strong> (<code>1023 - raw</code>).</td>
+              </tr>
+              <tr class="m3-row hidden" id="m3Row">
+                <td><strong style="color:var(--plum);">Motor 3 (Opt.)</strong></td>
+                <td><span class="tag m3">D3</span></td>
+                <td><span class="tag m3">D11</span></td>
+                <td><span class="tag m3">D7</span></td>
+                <td><span class="tag m3">A2</span></td>
+                <td><span class="tag cap">100nF (104) A2&harr;GND</span></td>
+                <td>Timer2 (31.25 kHz). Unused on 2DOF rig.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="ibt-panel">
+          <div>
+            <div style="font-family:var(--font-mono);font-size:10.5px;font-weight:700;margin-bottom:6px;text-transform:uppercase;color:var(--ink-soft);">
+              IBT-2 8-Pin Control Header
+            </div>
+            <div class="ibt-grid">
+              <div class="ibt-p pwm"><span>1: RPWM</span><span>D5 / D9</span></div>
+              <div class="ibt-p pwm"><span>2: LPWM</span><span>D6 / D10</span></div>
+              <div class="ibt-p en"><span>3: R_EN</span><span>Tie &rarr; EN</span></div>
+              <div class="ibt-p en"><span>4: L_EN</span><span>Tie &rarr; EN</span></div>
+              <div class="ibt-p nc"><span>5: R_IS</span><span>Open</span></div>
+              <div class="ibt-p nc"><span>6: L_IS</span><span>Open</span></div>
+              <div class="ibt-p pwr"><span>7: VCC</span><span>Uno 5V</span></div>
+              <div class="ibt-p"><span>8: GND</span><span>Uno GND</span></div>
+            </div>
+          </div>
+          <div style="font-size:0.89rem;">
+            <strong style="font-family:var(--font-display);font-size:1.15rem;text-transform:uppercase;letter-spacing:0.02em;">IBT-2 (BTS7960) Quick Hookup</strong>
+            <ul style="margin:8px 0 0;padding-left:18px;">
+              <li>Bridge <code>R_EN</code> + <code>L_EN</code> together into <code>D4</code> (M1) or <code>D8</code> (M2).</li>
+              <li>Leave <code>R_IS</code> and <code>L_IS</code> disconnected.</li>
+              <li>High-current screw block: <code>B+</code> = +24V, <code>B&minus;</code> = PSU V&minus;, <code>M+/M&minus;</code> = Wheelchair motor.</li>
+              <li>Use pluggable Dupont/JST headers so swapping a dead IBT-2 takes 5 minutes.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <aside class="spec-rail">
+        <div class="manual-box">
+          <div class="manual-box-head red">
+            <span>PSU TVS &amp; 50V 1000&micro;F Bank</span>
+            <small>POLARIZED</small>
+          </div>
+          <div class="manual-box-body">
+            <div class="polarity-callout">
+              <strong>CHECK POLARITY BEFORE 24V:</strong><br />
+              &bull; 50V 1000&micro;F Cap: <b>(+) Long leg &rarr; +24V</b>, <b>(&minus;) White stripe &rarr; GND</b>.<br />
+              &bull; Unidirectional TVS: <b>Cathode stripe &rarr; +24V</b>, Anode &rarr; GND.<br />
+              &bull; Bidirectional TVS (<code>CA</code>): either orientation works.
+            </div>
+            <ul>
+              <li>Your thin tap wires from each PSU feeding the TVS + 50V 1000&micro;F bank in parallel clamp regenerative braking spikes before they trip the PSU or kill an IBT-2.</li>
+              <li>Keep the tap leads short and wait ~10 s after power-off for the 1000&micro;F caps to discharge before touching terminals.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="manual-box">
+          <div class="manual-box-head ochre">
+            <span>100 nF Ceramic Pot Caps</span>
+            <small>NON-POLARIZED</small>
+          </div>
+          <div class="manual-box-body">
+            <ul>
+              <li>Marked <code>104</code> (100 nF = 0.1 &micro;F). <strong>No polarity</strong> &mdash; wire either way.</li>
+              <li>Solder or plug one across <code>A0 &harr; GND</code> and one across <code>A1 &harr; GND</code> right at the Arduino Uno pins.</li>
+              <li>Optional: one extra <code>104</code> across Uno <code>5V &harr; GND</code> to steady the ratiometric pot reference.</li>
+              <li>With a 10k pot (~2.5k source impedance), 100 nF forms a ~640 Hz hardware low-pass filter that wipes out PWM spikes.</li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- ==================== 03. HARDWARE REFERENCE PLATES ==================== -->
+    <div class="sec-head">
+      <h2><span class="sec-num">03</span>Rig Hardware Plates</h2>
+      <span class="sec-note">Normalized from ./assets/ transparent PNGs</span>
+    </div>
+
+    <div class="plates">
+      <figure class="plate">
+        <div class="plate-fig"><span>FIG 01 // CONTROLLER</span><span>assets/arduino-uno.png</span></div>
+        <div class="plate-stage">
+          <img src="./assets/arduino-uno.png" alt="Arduino Uno R3" />
+        </div>
+        <figcaption class="plate-caption">
+          <strong>Arduino Uno R3</strong> &mdash; 5V ratiometric ADC (`A0`/`A1`) + direct USB @ 500k baud.
+        </figcaption>
+      </figure>
+
+      <figure class="plate">
+        <div class="plate-fig"><span>FIG 02 // ACTUATOR</span><span>assets/motor.png</span></div>
+        <div class="plate-stage">
+          <img src="./assets/motor.png" alt="24V 250W 75 RPM Wheelchair Motor" />
+        </div>
+        <figcaption class="plate-caption">
+          <strong>Xinhuangduo 24V 250W 75 RPM</strong> &mdash; 13.4A wheelchair gearmotor (2&times;).
+        </figcaption>
+      </figure>
+
+      <figure class="plate">
+        <div class="plate-fig"><span>FIG 03 // H-BRIDGE</span><span>assets/ibt2.png</span></div>
+        <div class="plate-stage">
+          <img src="./assets/ibt2.png" alt="IBT-2 BTS7960 Driver" />
+        </div>
+        <figcaption class="plate-caption">
+          <strong>IBT-2 (BTS7960) Driver</strong> &mdash; Dual-PWM H-bridge, pluggable for 5-min swap.
+        </figcaption>
+      </figure>
+    </div>
+
+    <!-- ==================== 04. PRE-POWER SIGN-OFF & PIT-STOP NOTES ==================== -->
+    <div class="sec-head">
+      <h2><span class="sec-num">04</span>Pre-Power Sign-Off &amp; Pit-Stop Notes</h2>
+      <span class="sec-note">Checklist saves automatically in browser localStorage</span>
+    </div>
+
+    <div class="bottom-spread">
+      <ul class="signoff-list" id="checklist">
+        <li><label><input type="checkbox" data-id="s1" /><span><strong>Polarity verified:</strong> 50V 1000&micro;F white stripe (&minus;) to PSU GND, TVS cathode stripe to +24V, IBT-2 <code>B+/B&minus;</code> double-checked.</span></label></li>
+        <li><label><input type="checkbox" data-id="s2" /><span><strong>Star ground wired:</strong> Heavy motor <code>B&minus;</code> leads return directly to PSU <code>V&minus;</code>; one clean logic GND wire runs to Uno GND.</span></label></li>
+        <li><label><input type="checkbox" data-id="s3" /><span><strong>Ceramic caps seated:</strong> <code>104</code> (100 nF) ceramic cap on <code>A0&harr;GND</code> and <code>A1&harr;GND</code> right at the Uno header.</span></label></li>
+        <li><label><input type="checkbox" data-id="s4" /><span><strong>Pot wires isolated:</strong> Twisted 3-wire pot leads routed away from 24V motor cables; motor housings isolated from frame GND.</span></label></li>
+        <li><label><input type="checkbox" data-id="s5" /><span><strong>USB protected:</strong> Short shielded USB cable with clip-on ferrite bead (or USB isolator if disconnects ever occur under load).</span></label></li>
+        <li><label><input type="checkbox" data-id="s6" /><span><strong>Safe first run:</strong> Pots centered (~512) and disconnected from lever arms; baseline checked with <code>pot_noise_analyzer.ino</code>.</span></label></li>
+      </ul>
+
+      <div class="manual-box">
+        <div class="manual-box-head">
+          <span>5-Min Spare Swap &amp; Dirt Rally Tuning</span>
+          <small>PIT NOTES</small>
+        </div>
+        <div class="manual-box-body">
+          <ul>
+            <li><strong>Swap a dead IBT-2:</strong> Cut 24V, wait 10 s for 1000&micro;F caps to bleed, move the 8-pin header + 4 screw terminals onto a spare IBT-2.</li>
+            <li><strong>Swap a worn 10k pot:</strong> Unplug 3-pin connector, bolt in spare 10k linear pot, center to ~512 in SMC3 before re-attaching the arm.</li>
+            <li><strong>SMC3 starter settings:</strong> Moderate <code>Kp</code>, low/zero <code>Kd</code>, small <code>Deadzone</code> (1&ndash;3) for wheelchair gearbox backlash, conservative <code>PWMmax</code> on first test.</li>
+            <li><strong>Dirt Rally UDP:</strong> Smooth high-frequency gravel chatter in SimSync/SimTools &mdash; 75 RPM gearmotors shine on clean roll, pitch, surge, and sway cues.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <span>DOC: ALT-SMC3-IBT2-2DOF // LOCAL RIG MANUAL</span>
+      <span>FILE: altSMC3/SMC3_IBT2/index.html</span>
+    </footer>
+  </div>
+
+  <script>
+    // 1. Circuit Isolation Tabs
+    const svg = document.getElementById('wiringSvg');
+    const nets = svg.querySelectorAll('.net');
+    const tabs = document.querySelectorAll('#netFilters .tab-btn');
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        tabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const target = tab.dataset.net;
+        if (target === 'all') {
+          svg.classList.remove('filtering');
+          nets.forEach(n => n.classList.remove('highlight'));
+        } else {
+          svg.classList.add('filtering');
+          nets.forEach(n => {
+            const list = (n.dataset.nets || '').split(' ');
+            n.classList.toggle('highlight', list.includes(target));
+          });
+        }
+      });
+    });
+
+    // 2. Optional M3 Toggle
+    const toggleM3Btn = document.getElementById('toggleM3Btn');
+    const m3Row = document.getElementById('m3Row');
+    toggleM3Btn.addEventListener('click', () => {
+      const hidden = m3Row.classList.toggle('hidden');
+      toggleM3Btn.classList.toggle('active', !hidden);
+      toggleM3Btn.textContent = hidden ? '+ Show M3 (3DOF)' : '- Hide M3 (3DOF)';
+    });
+
+    // 3. Persistent Pre-Power Sign-Off
+    const KEY = 'smc3_ibt2_manual_signoff_v1';
+    const state = JSON.parse(localStorage.getItem(KEY) || '{}');
+    document.querySelectorAll('#checklist input[type="checkbox"]').forEach(cb => {
+      const id = cb.dataset.id;
+      if (state[id]) {
+        cb.checked = true;
+        cb.closest('li').classList.add('done');
+      }
+      cb.addEventListener('change', () => {
+        cb.closest('li').classList.toggle('done', cb.checked);
+        state[id] = cb.checked;
+        localStorage.setItem(KEY, JSON.stringify(state));
+      });
+    });
+  </script>
+</body>
+</html>
