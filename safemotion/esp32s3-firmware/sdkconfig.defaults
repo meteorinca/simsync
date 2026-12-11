@@ -1,0 +1,28 @@
+# Target: ESP32-S3
+CONFIG_IDF_TARGET="esp32s3"
+
+# CPU @ 240 MHz, performance optimization
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ=240
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
+# FreeRTOS 1000 Hz tick
+CONFIG_FREERTOS_HZ=1000
+
+# Disable WiFi & Bluetooth completely for zero RF interference and deterministic timing
+CONFIG_ESP_WIFI_ENABLED=n
+CONFIG_BT_ENABLED=n
+
+# Keep logs on UART0 so Native USB Serial/JTAG stays 100% pure binary for Go host
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+
+# IRAM/cache safety for deterministic Core 1 interrupts
+CONFIG_GPTIMER_ISR_CACHE_SAFE=y
+CONFIG_MCPWM_ISR_CACHE_SAFE=y
+
+# Watchdog: monitor idle on Core 0, don't false-trip on Core 1 RT loop
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU0=y
+CONFIG_ESP_TASK_WDT_CHECK_IDLE_TASK_CPU1=n
+
+CONFIG_PARTITION_TABLE_SINGLE_APP=y

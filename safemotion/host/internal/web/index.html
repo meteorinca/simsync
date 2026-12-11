@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafeMotion — ESP32-S3 + Arduino Pot Bridge Motion Controller</title>
+<style>
+  :root {
+    --bg: #0c1017; --panel: #151b26; --border: #253042;
+    --text: #e6edf5; --muted: #8b9bb4;
+    --green: #22c55e; --amber: #f59e0b; --red: #ef4444; --cyan: #38bdf8;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); }
+  .topbar {
+    position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center;
+    gap: 12px; padding: 12px 18px; background: #101622; border-bottom: 1px solid var(--border);
+  }
+  .brand { font-weight: 800; font-size: 1.1rem; letter-spacing: 0.4px; }
+  .badge {
+    padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+    background: #1e293b; color: var(--muted); border: 1px solid var(--border);
+  }
+  .badge.ok { color: #86efac; border-color: #166534; background: #052e16; }
+  .badge.warn { color: #fde68a; border-color: #92400e; background: #451a03; }
+  .badge.err { color: #fecaca; border-color: #991b1b; background: #450a0a; }
+  .spacer { flex: 1; }
+  button {
+    cursor: pointer; border: 1px solid var(--border); background: #1e293b; color: var(--text);
+    padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 0.85rem;
+  }
+  button:hover { background: #273549; }
+  .btn-estop {
+    background: var(--red); border-color: #fca5a5; color: #fff; font-weight: 900;
+    padding: 10px 22px; font-size: 0.95rem; letter-spacing: 0.6px;
+  }
+  .btn-estop:hover { background: #dc2626; }
+  .btn-primary { background: #0284c7; border-color: #38bdf8; }
+  .btn-primary:hover { background: #0369a1; }
+  .btn-good { background: #15803d; border-color: #4ade80; }
+  .btn-good:hover { background: #166534; }
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+    gap: 14px; padding: 16px; max-width: 1500px; margin: 0 auto;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px;
+  }
+  .card h2 { margin: 0 0 10px 0; font-size: 0.98rem; color: var(--cyan); display: flex; justify-content: space-between; align-items: center; }
+  .wide { grid-column: 1 / -1; }
+  .motor-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px;
+  }
+  .motor-box { background: #0f1520; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+  .sw-row { display: flex; gap: 8px; margin: 8px 0; align-items: center; }
+  .sw {
+    padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700;
+    background: #1e293b; color: var(--muted); border: 1px solid var(--border);
+  }
+  .sw.hit { background: #7f1d1d; color: #fecaca; border-color: var(--red); }
+  .kv { display: flex; justify-content: space-between; font-size: 0.82rem; padding: 2px 0; color: var(--muted); }
+  .kv strong { color: var(--text); font-family: ui-monospace, Consolas, monospace; }
+  canvas { width: 100%; height: 220px; background: #090d14; border-radius: 8px; border: 1px solid var(--border); display: block; }
+  .progress-wrap { height: 12px; background: #090d14; border-radius: 999px; overflow: hidden; border: 1px solid var(--border); margin: 10px 0; }
+  .progress-bar { height: 100%; background: linear-gradient(90deg, #0284c7, #22c55e); width: 0%; transition: width 0.2s; }
+  .logbox {
+    height: 150px; overflow-y: auto; background: #090d14; border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px; font-family: ui-monospace, Consolas, monospace; font-size: 0.76rem; color: #cbd5e1;
+  }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  label { display: flex; flex-direction: column; font-size: 0.76rem; color: var(--muted); gap: 3px; }
+  input, select {
+    background: #090d14; color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 8px; font-size: 0.85rem;
+  }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand">SafeMotion S3</div>
+  <span id="bPort" class="badge">Connecting...</span>
+  <span id="bPot" class="badge">Arduino Pots: --</span>
+  <span id="bUDP" class="badge">Dirt Rally UDP: Idle</span>
+  <span id="bFault" class="badge ok">FAULTS: OK</span>
+  <div class="spacer"></div>
+  <button onclick="post('/api/clear-faults')">Clear Faults</button>
+  <button class="btn-estop" onclick="post('/api/estop')">E-STOP (SPACE)</button>
+</div>
+
+<div class="grid">
+  <!-- LIVE MOTOR & LIMIT SWITCH STATUS -->
+  <div class="card wide">
+    <h2>
+      <span>Motors, Arduino Pot Feedback &amp; Dual Limit Switches</span>
+      <span style="display:flex; gap:8px;">
+        <button class="btn-good" onclick="post('/api/enable',{mask:3,hold:true})">Hold &amp; Enable M1+M2</button>
+        <button onclick="post('/api/enable',{mask:0,hold:false})">Disable All</button>
+      </span>
+    </h2>
+    <div class="motor-row" id="motorCards"></div>
+  </div>
+
+  <!-- AUTO-CALIBRATION WIZARD -->
+  <div class="card">
+    <h2>
+      <span>Super-Slow Methodical Auto-Calibration</span>
+      <span id="calPhase" class="badge">IDLE</span>
+    </h2>
+    <div class="form-grid">
+      <label>Target Motors
+        <select id="calMotors">
+          <option value="0,1">2DOF (M1 + M2)</option>
+          <option value="0">M1 Only</option>
+          <option value="1">M2 Only</option>
+          <option value="0,1,2">3DOF (M1 + M2 + M3)</option>
+        </select>
+      </label>
+      <label>Crawl Max PWM (1000=100%)
+        <input id="calCrawl" type="number" value="180" min="80" max="220">
+      </label>
+      <label>PD Tune Max PWM
+        <input id="calTune" type="number" value="550" min="250" max="850">
+      </label>
+      <label>Limit Safety Margin (%)
+        <input id="calMargin" type="number" value="6" min="3" max="15" step="0.5">
+      </label>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="startCal()">Start Auto-Calibration</button>
+      <button style="background:#7f1d1d;border-color:#ef4444" onclick="post('/api/autocal/abort')">Abort Calibration</button>
+    </div>
+    <div class="progress-wrap"><div id="calBar" class="progress-bar"></div></div>
+    <div id="calMsg" style="font-size:0.82rem; color:var(--cyan); margin-bottom:6px;">Ready.</div>
+    <div id="calLog" class="logbox"></div>
+  </div>
+
+  <!-- LIVE OSCILLOSCOPE -->
+  <div class="card">
+    <h2>
+      <span>Live 12-bit Oscilloscope (Target vs Filtered Pot)</span>
+      <select id="scopeMotor" style="width:auto">
+        <option value="0">Motor 1</option>
+        <option value="1">Motor 2</option>
+        <option value="2">Motor 3</option>
+      </select>
+    </h2>
+    <canvas id="scope" width="640" height="220"></canvas>
+    <div class="btn-row">
+      <button onclick="nudge(-80)">Nudge -80</button>
+      <button onclick="nudge(80)">Nudge +80</button>
+      <button onclick="post('/api/save-nvs')">Save All to ESP32 NVS</button>
+    </div>
+  </div>
+
+  <!-- PD + LPF + HPF TUNER -->
+  <div class="card">
+    <h2>
+      <span>PD + LPF + HPF Tuning</span>
+      <select id="cfgMotor" onchange="loadMotorForm()" style="width:auto">
+        <option value="0">Motor 1</option>
+        <option value="1">Motor 2</option>
+        <option value="2">Motor 3</option>
+      </select>
+    </h2>
+    <div class="form-grid">
+      <label>Kp (Proportional)<input id="fKp" type="number" step="0.1"></label>
+      <label>Kd (Derivative)<input id="fKd" type="number" step="0.005"></label>
+      <label>Feedback LPF (Hz)<input id="fLPF" type="number" step="1"></label>
+      <label>Derivative HPF (Hz)<input id="fHPF" type="number" step="0.5"></label>
+      <label>Derivative Smooth LPF (Hz)<input id="fDLPF" type="number" step="1"></label>
+      <label>PWM Min (Stiction)<input id="fPWMMin" type="number" step="5"></label>
+      <label>PWM Max (Ceiling)<input id="fPWMMax" type="number" step="25"></label>
+      <label>Deadzone (counts)<input id="fDZ" type="number" step="1"></label>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="applyMotorCfg()">Apply to ESP32-S3</button>
+      <button onclick="post('/api/save-nvs')">Save NVS</button>
+    </div>
+  </div>
+
+  <!-- DIRT RALLY 2.0 UDP & WASHOUT -->
+  <div class="card">
+    <h2>
+      <span>Dirt Rally 2.0 UDP &amp; Washout</span>
+      <button id="btnDrive" class="btn-good" onclick="toggleDrive()">Enable Drive Mode</button>
+    </h2>
+    <div class="kv"><span>Speed</span><strong id="uSpeed">0 km/h</strong></div>
+    <div class="kv"><span>Surge / Sway / Heave G</span><strong id="uG">0.00 / 0.00 / 0.00</strong></div>
+    <div class="form-grid" style="margin-top:8px">
+      <label>Master Gain (0..1)<input id="wGain" type="number" step="0.05" value="0.55"></label>
+      <label>Output LPF (Hz)<input id="wLPF" type="number" step="1" value="26"></label>
+      <label>Pitch Mix<input id="wPitch" type="number" step="0.05" value="0.75"></label>
+      <label>Roll Mix<input id="wRoll" type="number" step="0.05" value="0.75"></label>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" onclick="applyWashout()">Apply Washout</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let lastState = null;
+let formLoaded = false;
+const hist = [[], [], []];
+const MAX_PTS = 240;
+
+async function post(url, body) {
+  await fetch(url, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: body ? JSON.stringify(body) : '{}'
+  });
+}
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' || e.code === 'Escape') {
+    if (document.activeElement.tagName !== 'INPUT') {
+      e.preventDefault();
+      post('/api/estop');
+    }
+  }
+});
+
+function startCal() {
+  const motors = document.getElementById('calMotors').value.split(',').map(Number);
+  post('/api/autocal/start', {
+    motors,
+    crawl_max_pwm: Number(document.getElementById('calCrawl').value),
+    tune_max_pwm: Number(document.getElementById('calTune').value),
+    limit_margin_pc: Number(document.getElementById('calMargin').value),
+  });
+}
+
+function nudge(delta) {
+  const m = Number(document.getElementById('scopeMotor').value);
+  post('/api/nudge', { motor: m, delta });
+}
+
+function loadMotorForm() {
+  if (!lastState) return;
+  const m = Number(document.getElementById('cfgMotor').value);
+  const c = lastState.configs[m];
+  document.getElementById('fKp').value = c.kp.toFixed(2);
+  document.getElementById('fKd').value = c.kd.toFixed(3);
+  document.getElementById('fLPF').value = c.lpf_hz.toFixed(1);
+  document.getElementById('fHPF').value = c.hpf_hz.toFixed(1);
+  document.getElementById('fDLPF').value = c.d_lpf_hz.toFixed(1);
+  document.getElementById('fPWMMin').value = c.pwm_min;
+  document.getElementById('fPWMMax').value = c.pwm_max;
+  document.getElementById('fDZ').value = c.deadzone;
+}
+
+function applyMotorCfg() {
+  if (!lastState) return;
+  const m = Number(document.getElementById('cfgMotor').value);
+  const c = Object.assign({}, lastState.configs[m], {
+    kp: Number(document.getElementById('fKp').value),
+    kd: Number(document.getElementById('fKd').value),
+    lpf_hz: Number(document.getElementById('fLPF').value),
+    hpf_hz: Number(document.getElementById('fHPF').value),
+    d_lpf_hz: Number(document.getElementById('fDLPF').value),
+    pwm_min: Number(document.getElementById('fPWMMin').value),
+    pwm_max: Number(document.getElementById('fPWMMax').value),
+    deadzone: Number(document.getElementById('fDZ').value),
+  });
+  post('/api/motor-config', { motor: m, config: c });
+}
+
+function toggleDrive() {
+  if (!lastState) return;
+  post('/api/drive', { enabled: !lastState.drive_enabled });
+}
+
+async function applyWashout() {
+  const cur = await (await fetch('/api/washout')).json();
+  cur.master_gain = Number(document.getElementById('wGain').value);
+  cur.output_lp_hz = Number(document.getElementById('wLPF').value);
+  cur.pitch_mix = Number(document.getElementById('wPitch').value);
+  cur.roll_mix = Number(document.getElementById('wRoll').value);
+  await post('/api/washout', cur);
+}
+
+function renderMotors(st) {
+  const modes = ['DISABLED', 'CLOSED-LOOP', 'OPEN-LOOP', 'BACKOFF'];
+  const el = document.getElementById('motorCards');
+  let html = '';
+  for (let i = 0; i < st.telemetry.dof_mode; i++) {
+    const m = st.telemetry.motors[i];
+    const c = st.configs[i];
+    html += `<div class="motor-box">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>Motor ${i+1} ${c.calibrated ? '✓ Calibrated' : '(Uncalibrated)'}</strong>
+        <span class="badge ${m.mode===1?'ok':(m.mode>1?'warn':'')}">${modes[m.mode]||'?'}</span>
+      </div>
+      <div class="sw-row">
+        <span class="sw ${m.limit_min?'hit':''}">MIN SW: ${m.limit_min?'HIT':'OK'}</span>
+        <span class="sw ${m.limit_max?'hit':''}">MAX SW: ${m.limit_max?'HIT':'OK'}</span>
+        ${(m.limit_min||m.limit_max)?`<button style="padding:3px 8px;font-size:0.75rem" onclick="post('/api/backoff',{motor:${i}})">Back Off</button>`:''}
+      </div>
+      <div class="kv"><span>Pot (Raw / Filt)</span><strong>${m.pot_raw} / ${m.pot_filt}</strong></div>
+      <div class="kv"><span>Target / PWM</span><strong>${m.target} / ${(m.pwm_cmd/10).toFixed(1)}%</strong></div>
+      <div class="kv"><span>Soft Limits / Center</span><strong>${c.soft_min_pot}..${c.soft_max_pot} (${c.center_pot})</strong></div>
+      <div class="kv"><span>Noise RMS / P2P</span><strong>${m.noise_rms.toFixed(2)} / ${m.noise_p2p}</strong></div>
+      <div class="kv"><span>PD + Filters</span><strong>Kp=${c.kp.toFixed(1)} Kd=${c.kd.toFixed(3)} LPF=${c.lpf_hz.toFixed(0)}Hz HPF=${c.hpf_hz.toFixed(1)}Hz</strong></div>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+function drawScope(st) {
+  const idx = Number(document.getElementById('scopeMotor').value);
+  const c = st.configs[idx];
+  const pts = hist[idx];
+  const cv = document.getElementById('scope');
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const yOf = (v) => H - (v / 4092) * H;
+  // Soft limit dashed lines
+  ctx.strokeStyle = '#92400e';
+  ctx.setLineDash([5, 5]);
+  [c.soft_min_pot, c.soft_max_pot].forEach(lim => {
+    ctx.beginPath(); ctx.moveTo(0, yOf(lim)); ctx.lineTo(W, yOf(lim)); ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  const drawLine = (key, color) => {
+    ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath();
+    pts.forEach((p, i) => {
+      const x = (i / (MAX_PTS - 1)) * W;
+      const y = yOf(p[key]);
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+  };
+  drawLine('tgt', '#38bdf8');
+  drawLine('filt', '#22c55e');
+}
+
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const ws = new WebSocket(`${proto}://${location.host}/ws`);
+  ws.onmessage = (ev) => {
+    const st = JSON.parse(ev.data);
+    lastState = st;
+    if (!formLoaded) { formLoaded = true; loadMotorForm(); }
+
+    const bPort = document.getElementById('bPort');
+    bPort.textContent = st.port;
+    bPort.className = 'badge ' + (st.connected ? (st.simulated ? 'warn' : 'ok') : 'err');
+
+    const bPot = document.getElementById('bPot');
+    const t = st.telemetry;
+    bPot.textContent = `Arduino Pots: ${t.pot_rx_hz}Hz | CRC err: ${t.pot_crc_err} | ${t.pot_age_ms}ms`;
+    bPot.className = 'badge ' + (t.pot_age_ms < 20 && t.pot_rx_hz > 100 ? 'ok' : 'err');
+
+    const bUDP = document.getElementById('bUDP');
+    bUDP.textContent = st.udp_active ? `Dirt Rally UDP: LIVE (${st.udp_packets})` : 'Dirt Rally UDP: Idle';
+    bUDP.className = 'badge ' + (st.udp_active ? 'ok' : '');
+
+    const bFault = document.getElementById('bFault');
+    bFault.textContent = 'FAULTS: ' + st.fault_text;
+    bFault.className = 'badge ' + (t.global_faults === 0 ? 'ok' : 'err');
+
+    document.getElementById('uSpeed').textContent = st.speed_kmh.toFixed(0) + ' km/h';
+    document.getElementById('uG').textContent = `${st.surge_g.toFixed(2)} / ${st.sway_g.toFixed(2)} / ${st.heave_g.toFixed(2)}`;
+    const btnD = document.getElementById('btnDrive');
+    btnD.textContent = st.drive_enabled ? 'STOP Drive Mode' : 'Enable Drive Mode';
+    btnD.style.background = st.drive_enabled ? '#b91c1c' : '#15803d';
+
+    // AutoCal status
+    const cal = st.autocal;
+    document.getElementById('calPhase').textContent = cal.phase;
+    document.getElementById('calBar').style.width = cal.progress_pct + '%';
+    document.getElementById('calMsg').textContent = cal.message;
+    const logEl = document.getElementById('calLog');
+    if (cal.logs) {
+      logEl.textContent = cal.logs.join('\n');
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    for (let i = 0; i < 3; i++) {
+      hist[i].push({ tgt: t.motors[i].target, filt: t.motors[i].pot_filt });
+      if (hist[i].length > MAX_PTS) hist[i].shift();
+    }
+    renderMotors(st);
+    drawScope(st);
+  };
+  ws.onclose = () => setTimeout(connectWS, 1000);
+}
+connectWS();
+</script>
+</body>
+</html>

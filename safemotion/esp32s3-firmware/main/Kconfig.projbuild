@@ -1,0 +1,96 @@
+menu "SafeMotion ESP32-S3 Controller"
+
+    config SAFEMOTION_DEFAULT_DOF
+        int "Default active motors (2 or 3)"
+        range 2 3
+        default 2
+
+    config SAFEMOTION_LOOP_HZ
+        int "Core 1 control loop frequency (Hz)"
+        range 500 2000
+        default 1000
+
+    config SAFEMOTION_PWM_KHZ
+        int "IBT-2 MCPWM frequency (kHz)"
+        range 5 25
+        default 20
+
+    menu "Arduino Wired Pot Link (UART1)"
+        config SAFEMOTION_POT_UART_RX_GPIO
+            int "Arduino TX -> ESP32-S3 RX GPIO (USE 1k/2k 3.3V DIVIDER!)"
+            default 18
+        config SAFEMOTION_POT_UART_TX_GPIO
+            int "ESP32-S3 TX GPIO (optional, -1 unused)"
+            default 17
+        config SAFEMOTION_POT_UART_BAUD
+            int "Arduino UART baud rate"
+            default 500000
+    endmenu
+
+    menu "IBT-2 Motor Driver Pins"
+        config SAFEMOTION_M1_RPWM_GPIO
+            int "M1 RPWM GPIO"
+            default 10
+        config SAFEMOTION_M1_LPWM_GPIO
+            int "M1 LPWM GPIO"
+            default 11
+        config SAFEMOTION_M1_EN_GPIO
+            int "M1 EN (R_EN+L_EN) GPIO"
+            default 12
+
+        config SAFEMOTION_M2_RPWM_GPIO
+            int "M2 RPWM GPIO"
+            default 13
+        config SAFEMOTION_M2_LPWM_GPIO
+            int "M2 LPWM GPIO"
+            default 14
+        config SAFEMOTION_M2_EN_GPIO
+            int "M2 EN (R_EN+L_EN) GPIO"
+            default 21
+
+        config SAFEMOTION_M3_RPWM_GPIO
+            int "M3 RPWM GPIO"
+            default 39
+        config SAFEMOTION_M3_LPWM_GPIO
+            int "M3 LPWM GPIO"
+            default 40
+        config SAFEMOTION_M3_EN_GPIO
+            int "M3 EN (R_EN+L_EN) GPIO"
+            default 41
+    endmenu
+
+    menu "Dual Limit Switches & E-Stop"
+        config SAFEMOTION_LIMIT_ACTIVE_HIGH
+            bool "Limit switches are Normally Closed (NC) to GND (RECOMMENDED fail-safe)"
+            default y
+            help
+                When enabled, switches are wired NC to GND with internal pull-up.
+                Opening the switch OR breaking a wire pulls the pin HIGH and triggers a safe stop.
+
+        config SAFEMOTION_M1_LIM_MIN_GPIO
+            int "M1 MIN Limit Switch GPIO"
+            default 4
+        config SAFEMOTION_M1_LIM_MAX_GPIO
+            int "M1 MAX Limit Switch GPIO"
+            default 5
+
+        config SAFEMOTION_M2_LIM_MIN_GPIO
+            int "M2 MIN Limit Switch GPIO"
+            default 6
+        config SAFEMOTION_M2_LIM_MAX_GPIO
+            int "M2 MAX Limit Switch GPIO"
+            default 7
+
+        config SAFEMOTION_M3_LIM_MIN_GPIO
+            int "M3 MIN Limit Switch GPIO"
+            default 15
+        config SAFEMOTION_M3_LIM_MAX_GPIO
+            int "M3 MAX Limit Switch GPIO"
+            default 16
+
+        config SAFEMOTION_ESTOP_GPIO
+            int "Hardware E-Stop GPIO (NC to GND, -1 to disable)"
+            default 42
+    endmenu
+
+endmenu

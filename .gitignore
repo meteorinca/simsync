@@ -1,27 +1,43 @@
 # ==============================================================================
-# SimSync Binaries & Build Output
+# SimSync / Subproject Binaries & Build Output
 # ==============================================================================
 /simsync
 /simsync.exe
+/cmd/simsync/simsync
 simsync-build.*
-/build/
-/dist/
-/bin/
+/esp32s3-motion/simsync-s3
+/esp32s3-motion/simsync-s3.exe
+/esp32s3-motion/host/simsync-s3
+/esp32s3-motion/host/simsync-s3.exe
+/esp32s3-motion/host/cmd/simsync-s3/simsync-s3
+/safemotion/safemotion
+/safemotion/safemotion.exe
+/safemotion/host/safemotion
+/safemotion/host/safemotion.exe
+/safemotion/host/cmd/safemotion/safemotion
+**/dist/
+**/bin/
 
-# Compiled object / binary files
+# Compiled object / binary / debug symbol files
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
+*.pdb
+*.syso
 
-# Test binaries & profiling / coverage reports
+# Go Test, Profiling, Coverage, Debug & Vendoring Artifacts
 *.test
 *.out
-coverage.txt
-coverage.html
-profile.pprof
+*.coverprofile
+coverage.*
 *.prof
+*.pprof
+__debug_bin*
+vendor/
+.gocache/
+.gomodcache/
 
 # ==============================================================================
 # Go Workspace
@@ -42,52 +58,70 @@ yarn-error.log*
 pnpm-debug.log*
 
 # ==============================================================================
-# Machine Config & Runtime Data
+# Machine Config, Profiles, Logs & Runtime Data
 # ==============================================================================
 /simsync-settings.md
 /.hardware-backups/
 /mediaexamples/
-
-# ==============================================================================
-# SMC3 / ESP-IDF / Embedded Firmware Builds
-# ==============================================================================
-/SMC3/**/build/
-/SMC3/**/*.hex
-/SMC3/**/*.elf
-/SMC3/**/*.eep
-/SMC3/**/*.map
-/altSMC3/**/build/
-
-# ESP-IDF generated build output & local config (keep sdkconfig.defaults tracked!)
-/esp32s3-motion/firmware/build/
-/esp32s3-motion/firmware/managed_components/
-/esp32s3-motion/firmware/dependencies.lock
-/esp32s3-motion/firmware/sdkconfig
-/esp32s3-motion/firmware/sdkconfig.old
-/esp32s3-motion/firmware/sdkconfig.ci
-/esp32s3-motion/simsync-s3
-/esp32s3-motion/simsync-s3.exe
 /esp32s3-motion/profile.json
 /esp32s3-motion/host/profile.json
+/safemotion/profile.json
+/safemotion/host/profile.json
+.mise.local.toml
+*.log
+*.tmp
+*.temp
+*.bak
+*.orig
+
+# ==============================================================================
+# SMC3 / ESP-IDF / Arduino / Embedded Firmware Builds
+# ==============================================================================
+# ESP-IDF generated build output & local config (keep sdkconfig.defaults tracked!)
 **/build/
+**/managed_components/
+**/dependencies.lock
+**/sdkconfig
+**/sdkconfig.old
+**/sdkconfig.ci
+.pio/
+.clangd/
 *.hex
 *.elf
 *.eep
 *.map
 *.bin
+*.uf2
 *.obj
 *.o
 *.d
 *.a
+*.lst
+*.gcno
+*.gcda
+*.gcov
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
 compile_commands.json
+
+# ==============================================================================
+# Python Tooling (esptool / ESP-IDF / helper scripts)
+# ==============================================================================
+__pycache__/
+*.py[cod]
+.venv/
+venv/
 
 # ==============================================================================
 # Environment & Local Secrets
 # ==============================================================================
 .env
-.env.local
-.env.*.local
+.env.*
 !.env.example
+!.env.sample
+*.pem
+*.key
 
 # ==============================================================================
 # Operating System Artifacts
